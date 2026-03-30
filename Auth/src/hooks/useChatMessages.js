@@ -10,16 +10,11 @@ export const useChatMessages = ({ chatId, chatType }) => {
 
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
+  const [groupTypingUser, setGroupTypingUser] = useState(null);
 
   const userQuery = useGetUserMessagesQuery(
-    {
-      receiverId: chatId,
-      page: 0,
-      limit: 50,
-    },
-    {
-      skip: chatType !== "private" || !chatId,
-    },
+    { receiverId: chatId, page: 0, limit: 50 },
+    { skip: chatType !== "private" || !chatId },
   );
 
   const groupQuery = useGetGroupMessagesQuery(chatId, {
@@ -46,42 +41,49 @@ export const useChatMessages = ({ chatId, chatType }) => {
         return [...prev, msg];
       });
     };
-    const handleUpdate = (updatedMsg) => {
-      setMessages((prev) =>
-        prev.map((m) => (m._id === updatedMsg._id ? updatedMsg : m)),
-      );
+
+    const handleTyping = ({ senderId }) => {
+      if (chatType === "private" && senderId === chatId) {
+        setIsTyping(true);
+      }
     };
 
-    const handleDelete = (deletedMsg) => {
-      setMessages((prev) =>
-        prev.map((m) => (m._id === deletedMsg._id ? deletedMsg : m)),
-      );
+    const handleStopTyping = ({ senderId }) => {
+      if (chatType === "private" && senderId === chatId) {
+        setIsTyping(false);
+      }
+    };
+
+    const handleGroupTyping = ({ user }) => {
+      if (chatType === "group") {
+        setGroupTypingUser(user);
+      }
+    };
+
+    const handleGroupStopTyping = () => {
+      if (chatType === "group") {
+        setGroupTypingUser(null);
+      }
     };
 
     socket.on("receiveMessage", handleMessage);
     socket.on("groupMessage", handleMessage);
-    socket.on("messageUpdated", handleUpdate);
-    socket.on("messageDeleted", handleDelete);
 
-    socket.on("typing", ({ senderId }) => {
-      if (chatType === "private" && senderId === chatId) {
-        setIsTyping(true);
-      }
-    });
+    socket.on("typing", handleTyping);
+    socket.on("stopTyping", handleStopTyping);
 
-    socket.on("stopTyping", ({ senderId }) => {
-      if (chatType === "private" && senderId === chatId) {
-        setIsTyping(false);
-      }
-    });
+    socket.on("groupTyping", handleGroupTyping);
+    socket.on("groupStopTyping", handleGroupStopTyping);
 
     return () => {
       socket.off("receiveMessage", handleMessage);
       socket.off("groupMessage", handleMessage);
-      socket.off("messageUpdated", handleUpdate);
-      socket.off("messageDeleted", handleDelete);
-      socket.off("typing");
-      socket.off("stopTyping");
+
+      socket.off("typing", handleTyping);
+      socket.off("stopTyping", handleStopTyping);
+
+      socket.off("groupTyping", handleGroupTyping);
+      socket.off("groupStopTyping", handleGroupStopTyping);
 
       if (chatType === "group") {
         socket.emit("leaveGroup", chatId);
@@ -107,22 +109,11 @@ export const useChatMessages = ({ chatId, chatType }) => {
     }
   };
 
-  //  Edit
-  const editMessage = (messageId, text) => {
-    socket.emit("editMessage", { messageId, text });
-  };
-
-  //  Delete
-  const deleteMessage = (messageId) => {
-    socket.emit("deleteMessage", { messageId });
-  };
-
   return {
     messages,
     sendMessage,
-    editMessage,
-    deleteMessage,
     isTyping,
+    groupTypingUser,
     userId,
   };
 };

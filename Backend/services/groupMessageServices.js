@@ -8,8 +8,14 @@ export const getMessages = async ({ groupId, page = 0, limit = 50 }) => {
     .skip(page * limit)
     .limit(Number(limit))
     .populate("sender", "name")
+    .populate({
+      path: "replyTo",
+      populate: {
+        path: "sender",
+        select: "name",
+      },
+    })
     .lean();
-
   return messages.reverse();
 };
 
@@ -22,7 +28,16 @@ export const sendMessage = async ({ groupId, senderId, text, replyTo }) => {
     replyTo: replyTo || null,
   });
 
-  await message.populate("sender replyTo");
+  await message.populate([
+    { path: "sender", select: "name" },
+    {
+      path: "replyTo",
+      populate: {
+        path: "sender",
+        select: "name",
+      },
+    },
+  ]);
 
   //  LAST MESSAGE
   await Group.findByIdAndUpdate(groupId, {

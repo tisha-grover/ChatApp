@@ -64,7 +64,7 @@ const ChatInput = ({
 
   return (
     <div className="p-3 border-t bg-white dark:bg-gray-800">
-      {/* Reply Block */}
+      {/* Threads */}
       {replyMessage && (
         <div className="mb-2 px-3 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg flex justify-between items-center">
           <div className="text-sm">

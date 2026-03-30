@@ -2,25 +2,20 @@ import { useRef } from "react";
 import { useAutoScroll } from "../../../hooks/useAutoScroll";
 import { useFormat } from "../../../hooks/useFormat";
 import { useAuth } from "../../../hooks/useAuth";
+import { useChatMessages } from "../../../hooks/useChatMessages";
 import { Reply, Pencil, Trash2 } from "lucide-react";
 
-const ChatMessages = ({
-  messages,
-  setReplyMessage,
-  editMessage,
-  deleteMessage,
-  isTyping,
-}) => {
+const ChatMessages = ({ chatId, chatType, setReplyMessage }) => {
   const bottomRef = useRef(null);
   const { formatTime, formatDateLabel } = useFormat();
   const { userId } = useAuth();
 
-  useAutoScroll(bottomRef, messages);
+  const { messages, isTyping, groupTypingUser } = useChatMessages({
+    chatId,
+    chatType,
+  });
 
-  const handleEditMessage = (msg) => {
-    const newText = prompt("Edit message", msg.text);
-    if (newText) editMessage(msg._id, newText);
-  };
+  useAutoScroll(bottomRef, messages);
 
   let lastDate = null;
 
@@ -72,24 +67,6 @@ const ChatMessages = ({
                   >
                     <Reply size={14} />
                   </button>
-
-                  {isMe && !msg.isDeleted && (
-                    <>
-                      <button
-                        onClick={() => handleEditMessage(msg)}
-                        className="p-1 bg-white dark:bg-gray-800 rounded-full shadow"
-                      >
-                        <Pencil size={14} />
-                      </button>
-
-                      <button
-                        onClick={() => deleteMessage(msg._id)}
-                        className="p-1 bg-white dark:bg-gray-800 rounded-full shadow hover:bg-red-100"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </>
-                  )}
                 </div>
 
                 {!isSameSender && (
@@ -106,7 +83,7 @@ const ChatMessages = ({
                       : "bg-white dark:bg-gray-700 rounded-bl-none"
                   }`}
                 >
-                  {/* Reply Block */}
+                  {/* Threads */}
                   {msg.replyTo && (
                     <div className="mb-2 px-2 py-1 rounded-lg text-xs bg-gray-200 dark:bg-gray-600">
                       <p className="font-semibold">
@@ -116,14 +93,8 @@ const ChatMessages = ({
                     </div>
                   )}
 
-                  {/* Text */}
-                  {msg.isDeleted ? (
-                    <p className="italic opacity-60">Message deleted</p>
-                  ) : (
-                    <p>{msg.text}</p>
-                  )}
+                  <p>{msg.text}</p>
 
-                  {/* Time */}
                   <div className="text-[10px] text-right mt-1 opacity-70">
                     {formatTime(createdAt)}
                   </div>
@@ -134,8 +105,8 @@ const ChatMessages = ({
         );
       })}
 
-      {/*  Typing Indicator */}
-      {isTyping && (
+      {/* Typing Indicator */}
+      {chatType === "private" && isTyping && (
         <div className="flex justify-start">
           <div className="bg-white dark:bg-gray-700 px-4 py-2 rounded-2xl flex gap-1 w-fit">
             <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
@@ -143,6 +114,10 @@ const ChatMessages = ({
             <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-300" />
           </div>
         </div>
+      )}
+
+      {chatType === "group" && groupTypingUser && (
+        <p className="text-xs text-gray-500">{groupTypingUser} typing...</p>
       )}
 
       <div ref={bottomRef} />

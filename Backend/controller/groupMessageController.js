@@ -40,10 +40,16 @@ export const sendGroupMessage = async (req, res) => {
       return res.status(400).json({ message: "Message required" });
     }
 
-    // Check membership
     const group = await Group.findById(groupId);
 
-    if (!group.members.some((m) => m.toString() === req.user._id.toString())) {
+    if (!group) {
+      return res.status(404).json({ message: "Group not found" });
+    }
+
+    if (
+      !group.isPublic &&
+      !group.members.some((m) => m.toString() === req.user._id.toString())
+    ) {
       return res.status(403).json({
         message: "Join group to send messages",
       });

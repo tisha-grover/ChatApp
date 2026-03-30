@@ -10,6 +10,14 @@ const groupSchema = new mongoose.Schema(
       maxlength: 100,
     },
 
+    slug: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+    },
+
     admin: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -19,15 +27,21 @@ const groupSchema = new mongoose.Schema(
     isPublic: {
       type: Boolean,
       default: false,
-      index: true,
     },
 
+    // only joined users (not all users in public group)
     members: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
       },
     ],
+
+    memberCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
 
     invites: [
       {
@@ -37,31 +51,19 @@ const groupSchema = new mongoose.Schema(
     ],
 
     lastMessage: {
-      text: {
-        type: String,
-        default: "",
-      },
-      sender: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-      },
-      createdAt: {
-        type: Date,
-        default: null,
-      },
+      text: { type: String, default: "" },
+      sender: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      createdAt: { type: Date, default: null },
     },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: true },
 );
 
-//  INDEXES
+// Indexes
 groupSchema.index({ members: 1 });
 groupSchema.index({ admin: 1 });
-
-
-// Combined index
+// groupSchema.index({ slug: 1 });
+groupSchema.index({ isPublic: 1 });
 groupSchema.index({
   members: 1,
   isPublic: 1,

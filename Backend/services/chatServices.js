@@ -58,7 +58,13 @@ export const getUserMessages = async ({ senderId, receiverId }) => {
     .sort({ createdAt: 1 })
     .populate("sender", "name email")
     .populate("receiver", "name email")
-    .populate("replyTo");
+    .populate({
+      path: "replyTo",
+      populate: {
+        path: "sender",
+        select: "name",
+      },
+    });
   return messages;
 };
 

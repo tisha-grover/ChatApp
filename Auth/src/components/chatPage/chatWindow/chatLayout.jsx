@@ -25,11 +25,9 @@ const ChatLayout = ({ chatId, chatType }) => {
 
       {/* Messages */}
       <ChatMessages
-        messages={messages}
+        chatId={chatId}
+        chatType={chatType}
         setReplyMessage={setReplyMessage}
-        editMessage={editMessage}
-        deleteMessage={deleteMessage}
-        isTyping={isTyping}
       />
 
       {/* Input */}

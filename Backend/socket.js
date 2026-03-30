@@ -1,5 +1,6 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import { Message } from "./models/chatModel.js";
 import GroupMessage from "./models/groupMessageModel.js";
 import Group from "./models/groupModel.js";
@@ -7,6 +8,9 @@ import Group from "./models/groupModel.js";
 let io;
 
 const onlineUsers = new Map();
+
+// helper
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 export const initSocket = (server) => {
   io = new Server(server, {
@@ -16,7 +20,7 @@ export const initSocket = (server) => {
     },
   });
 
-  //  AUTH
+  //  Auth Middleware
   io.use((socket, next) => {
     const token = socket.handshake.auth.token;
 
@@ -36,7 +40,6 @@ export const initSocket = (server) => {
 
     socket.join(socket.userId);
 
-    //  MULTI TAB SAFE
     if (!onlineUsers.has(socket.userId)) {
       onlineUsers.set(socket.userId, new Set());
     }
@@ -44,10 +47,11 @@ export const initSocket = (server) => {
 
     io.emit("onlineUsers", Array.from(onlineUsers.keys()));
 
-    //  PRIVATE MESSAGE
+    //  Private Message
     socket.on("sendMessage", async ({ receiverId, text, replyTo }) => {
       try {
         if (!text?.trim()) return;
+        if (!isValidId(receiverId)) return;
 
         const message = await Message.create({
           sender: socket.userId,
@@ -56,7 +60,13 @@ export const initSocket = (server) => {
           replyTo: replyTo || null,
         });
 
-        const populatedMsg = await message.populate("sender replyTo");
+        const populatedMsg = await message.populate([
+          { path: "sender", select: "name" },
+          {
+            path: "replyTo",
+            populate: { path: "sender", select: "name" },
+          },
+        ]);
 
         io.to(receiverId).emit("receiveMessage", populatedMsg);
         io.to(socket.userId).emit("receiveMessage", populatedMsg);
@@ -65,11 +75,26 @@ export const initSocket = (server) => {
       }
     });
 
-    //  GROUP MESSAGE
+    //  Group Message
     socket.on("sendGroupMessage", async ({ groupId, text, replyTo }) => {
       try {
         if (!text?.trim()) return;
+        if (!isValidId(groupId)) return;
 
+        const group = await Group.findById(groupId);
+        if (!group) {
+          return socket.emit("errorMessage", "Group not found");
+        }
+
+        //  Permission Check
+        if (
+          !group.isPublic &&
+          !group.members.some((m) => m.toString() === socket.userId.toString())
+        ) {
+          return socket.emit("errorMessage", "Not allowed");
+        }
+
+        //  Create Message After check
         const message = await GroupMessage.create({
           groupId,
           sender: socket.userId,
@@ -77,9 +102,15 @@ export const initSocket = (server) => {
           replyTo: replyTo || null,
         });
 
-        const populatedMsg = await message.populate("sender replyTo");
+        const populatedMsg = await message.populate([
+          { path: "sender", select: "name" },
+          {
+            path: "replyTo",
+            populate: { path: "sender", select: "name" },
+          },
+        ]);
 
-        //   LAST MESSAGE
+        // Last Message
         await Group.findByIdAndUpdate(groupId, {
           lastMessage: {
             text,
@@ -94,18 +125,31 @@ export const initSocket = (server) => {
       }
     });
 
-    // GROUP JOIN / LEAVE
-    socket.on("joinGroup", (groupId) => {
-      socket.join(groupId);
+    //  Group Join
+    socket.on("joinGroup", async (groupId) => {
+      if (!isValidId(groupId)) return;
+
+      const group = await Group.findById(groupId);
+      if (!group) return;
+
+      //  Only allow join if public or member
+      if (
+        group.isPublic ||
+        group.members.some((m) => m.toString() === socket.userId.toString())
+      ) {
+        socket.join(groupId);
+      }
     });
 
+    //  Leave Group
     socket.on("leaveGroup", (groupId) => {
+      if (!isValidId(groupId)) return;
       socket.leave(groupId);
     });
 
-    // PRIVATE TYPING
+    //  Private Typing
     socket.on("typing", ({ receiverId }) => {
-      if (!receiverId) return;
+      if (!isValidId(receiverId)) return;
 
       socket.to(receiverId).emit("typing", {
         senderId: socket.userId,
@@ -113,16 +157,16 @@ export const initSocket = (server) => {
     });
 
     socket.on("stopTyping", ({ receiverId }) => {
-      if (!receiverId) return;
+      if (!isValidId(receiverId)) return;
 
       socket.to(receiverId).emit("stopTyping", {
         senderId: socket.userId,
       });
     });
 
-    // GROUP TYPING
+    //  Group Typing
     socket.on("groupTyping", ({ groupId, user }) => {
-      if (!groupId) return;
+      if (!isValidId(groupId)) return;
 
       socket.to(groupId).emit("groupTyping", {
         groupId,
@@ -131,14 +175,14 @@ export const initSocket = (server) => {
     });
 
     socket.on("groupStopTyping", ({ groupId }) => {
-      if (!groupId) return;
+      if (!isValidId(groupId)) return;
 
       socket.to(groupId).emit("groupStopTyping", {
         groupId,
       });
     });
 
-    // DISCONNECT
+    //  Disconnect
     socket.on("disconnect", () => {
       console.log("User disconnected:", socket.userId);
 

@@ -24,6 +24,10 @@ export const groupApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["Group"],
     }),
+
+    getGroupBySlug: builder.query({
+      query: (slug) => `/groups/slug/${slug}`,
+    }),
   }),
 });
 
@@ -31,4 +35,5 @@ export const {
   useCreateGroupMutation,
   useGetGroupsQuery,
   useJoinGroupMutation,
+  useGetGroupBySlugQuery,
 } = groupApi;

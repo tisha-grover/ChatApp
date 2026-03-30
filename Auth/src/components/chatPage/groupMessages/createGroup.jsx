@@ -36,7 +36,7 @@ const CreateGroupModal = ({ isOpen, onClose }) => {
       await createGroup({
         name,
         members: selectedUsers.map((u) => u._id),
-        isPublic, 
+        isPublic,
       }).unwrap();
 
       toast.success(

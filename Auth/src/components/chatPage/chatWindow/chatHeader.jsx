@@ -80,7 +80,7 @@ const ChatHeader = () => {
 
             <p className="text-xs text-gray-500">
               {isGroup ? (
-                `${chat.members?.length || 0} members`
+                `${chat.totalMembers || chat.memberCount || 0} members`
               ) : isTyping ? (
                 <span className="text-green-500 italic">typing...</span>
               ) : null}

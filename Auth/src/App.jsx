@@ -10,7 +10,12 @@ function App() {
       <Routes>
         <Route path="/" element={<RegistrationForm />} />
         <Route path="/login" element={<LoginForm />} />
+
+        {/*  MAIN CHAT */}
         <Route path="/chatBox" element={<ChatPage />} />
+
+        {/*   ROUTING */}
+        <Route path="/channel/:slug" element={<ChatPage />} />
       </Routes>
     </ChatProvider>
   );

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import Group from "../models/groupModel.js";
 import * as groupService from "../services/groupServices.js";
 
 // helper
@@ -9,7 +10,6 @@ export const createGroup = async (req, res) => {
   try {
     let { name, members = [], isPublic = false } = req.body;
 
-    // validation
     if (!name || name.trim().length < 3) {
       return res.status(400).json({
         success: false,
@@ -18,7 +18,6 @@ export const createGroup = async (req, res) => {
     }
 
     name = name.trim();
-
     members = [...new Set(members)];
 
     if (!isPublic && members.length === 0) {
@@ -39,7 +38,10 @@ export const createGroup = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      data: group,
+      data: {
+        ...group.toObject(),
+        totalMembers: group.memberCount,
+      },
     });
   } catch (err) {
     return res.status(500).json({
@@ -52,21 +54,14 @@ export const createGroup = async (req, res) => {
 //  GET GROUPS
 export const getGroups = async (req, res) => {
   try {
-    let { page = 0, limit = 20 } = req.query;
-
-    page = Number(page);
-    limit = Number(limit);
-
     const groups = await groupService.getUserGroups(req.user._id);
-
-    const start = page * limit;
-    const end = start + limit;
-
-    const paginated = groups.slice(start, end);
 
     return res.json({
       success: true,
-      data: paginated,
+      data: groups.map((g) => ({
+        ...g,
+        totalMembers: g.memberCount,
+      })),
       total: groups.length,
     });
   } catch (err) {
@@ -77,6 +72,7 @@ export const getGroups = async (req, res) => {
   }
 };
 
+//  JOIN GROUP
 export const joinGroup = async (req, res) => {
   try {
     const { groupId } = req.body;
@@ -92,7 +88,10 @@ export const joinGroup = async (req, res) => {
 
     return res.json({
       success: true,
-      data: group,
+      data: {
+        ...group.toObject(),
+        totalMembers: group.memberCount,
+      },
     });
   } catch (err) {
     return res.status(400).json({
@@ -101,7 +100,7 @@ export const joinGroup = async (req, res) => {
   }
 };
 
-// ADD MEMBER
+//  ADD MEMBER
 export const addMember = async (req, res) => {
   try {
     const { groupId, userId } = req.body;
@@ -121,7 +120,10 @@ export const addMember = async (req, res) => {
 
     return res.json({
       success: true,
-      data: group,
+      data: {
+        ...group.toObject(),
+        totalMembers: group.memberCount,
+      },
     });
   } catch (err) {
     return res.status(400).json({
@@ -131,7 +133,7 @@ export const addMember = async (req, res) => {
   }
 };
 
-// REMOVE MEMBER
+//  REMOVE MEMBER
 export const removeMember = async (req, res) => {
   try {
     const { groupId, userId } = req.body;
@@ -161,7 +163,7 @@ export const removeMember = async (req, res) => {
   }
 };
 
-// LEAVE GROUP
+//  LEAVE GROUP
 export const leaveGroup = async (req, res) => {
   try {
     const { groupId } = req.body;
@@ -187,5 +189,31 @@ export const leaveGroup = async (req, res) => {
       success: false,
       message: err.message,
     });
+  }
+};
+
+//  GET GROUP BY SLUG
+export const getGroupBySlug = async (req, res) => {
+  try {
+    const { slug } = req.params;
+
+    if (!slug) {
+      return res.status(400).json({ message: "Slug required" });
+    }
+
+    const group = await Group.findOne({ slug })
+      .populate("admin", "name")
+      .populate("lastMessage.sender", "name");
+
+    if (!group) {
+      return res.status(404).json({ message: "Group not found" });
+    }
+
+    return res.json({
+      ...group.toObject(),
+      totalMembers: group.memberCount,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
