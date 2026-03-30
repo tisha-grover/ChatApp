@@ -103,16 +103,38 @@ export const initSocket = (server) => {
       socket.leave(groupId);
     });
 
-    // TYPING
+    // PRIVATE TYPING
     socket.on("typing", ({ receiverId }) => {
+      if (!receiverId) return;
+
       socket.to(receiverId).emit("typing", {
         senderId: socket.userId,
       });
     });
 
     socket.on("stopTyping", ({ receiverId }) => {
+      if (!receiverId) return;
+
       socket.to(receiverId).emit("stopTyping", {
         senderId: socket.userId,
+      });
+    });
+
+    // GROUP TYPING
+    socket.on("groupTyping", ({ groupId, user }) => {
+      if (!groupId) return;
+
+      socket.to(groupId).emit("groupTyping", {
+        groupId,
+        user,
+      });
+    });
+
+    socket.on("groupStopTyping", ({ groupId }) => {
+      if (!groupId) return;
+
+      socket.to(groupId).emit("groupStopTyping", {
+        groupId,
       });
     });
 

@@ -63,8 +63,17 @@ export const useChatMessages = ({ chatId, chatType }) => {
     socket.on("messageUpdated", handleUpdate);
     socket.on("messageDeleted", handleDelete);
 
-    socket.on("typing", () => setIsTyping(true));
-    socket.on("stopTyping", () => setIsTyping(false));
+    socket.on("typing", ({ senderId }) => {
+      if (chatType === "private" && senderId === chatId) {
+        setIsTyping(true);
+      }
+    });
+
+    socket.on("stopTyping", ({ senderId }) => {
+      if (chatType === "private" && senderId === chatId) {
+        setIsTyping(false);
+      }
+    });
 
     return () => {
       socket.off("receiveMessage", handleMessage);

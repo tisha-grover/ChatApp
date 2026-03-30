@@ -66,19 +66,19 @@ const GroupChat = () => {
       setMessages((prev) => [...prev, msg]);
     });
 
-    socket.on("typing", ({ user }) => {
+    socket.on("groupTyping", ({ user }) => {
       setTypingUser(user);
     });
 
-    socket.on("stopTyping", () => {
+    socket.on("groupStopTyping", () => {
       setTypingUser(null);
     });
 
     return () => {
       socket.emit("leaveGroup", groupId);
       socket.off("groupMessage");
-      socket.off("typing");
-      socket.off("stopTyping");
+      socket.off("groupTyping");
+      socket.off("groupStopTyping");
     };
   }, [groupId]);
 
@@ -97,20 +97,19 @@ const GroupChat = () => {
     });
 
     setText("");
-    socketRef.current.emit("stopTyping", { groupId });
+    socketRef.current.emit("groupStopTyping", { groupId });
   };
 
   // Handle Typing
   const handleTyping = (value) => {
     setText(value);
 
-    socketRef.current.emit("typing", {
+    socketRef.current.emit("groupTyping", {
       groupId,
       user: myName,
     });
-
     setTimeout(() => {
-      socketRef.current.emit("stopTyping", { groupId });
+      socketRef.current.emit("groupStopTyping", { groupId });
     }, 1500);
   };
 

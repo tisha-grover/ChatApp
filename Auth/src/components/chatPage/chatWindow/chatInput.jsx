@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { useSocket } from "../../../hooks/useSocket";
 
-const ChatInput = ({ sendMessage, replyMessage, setReplyMessage }) => {
+const ChatInput = ({
+  sendMessage,
+  replyMessage,
+  setReplyMessage,
+  chatId,
+  chatType,
+}) => {
+  const socket = useSocket();
   const [text, setText] = useState("");
 
   const handleSend = () => {
@@ -15,6 +23,40 @@ const ChatInput = ({ sendMessage, replyMessage, setReplyMessage }) => {
     setText("");
     setReplyMessage(null);
   };
+
+  const handleTyping = (value) => {
+    setText(value);
+
+    if (!socket) return;
+
+    if (chatType === "group") {
+      socket.emit("groupTyping", {
+        groupId: chatId,
+      });
+    } else {
+      socket.emit("typing", {
+        receiverId: chatId,
+      });
+    }
+
+    if (typingTimeout) clearTimeout(typingTimeout);
+
+    const timeout = setTimeout(() => {
+      if (chatType === "group") {
+        socket.emit("groupStopTyping", {
+          groupId: chatId,
+        });
+      } else {
+        socket.emit("stopTyping", {
+          receiverId: chatId,
+        });
+      }
+    }, 1200);
+
+    setTypingTimeout(timeout);
+  };
+
+  const [typingTimeout, setTypingTimeout] = useState(null);
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter") handleSend();
@@ -42,7 +84,7 @@ const ChatInput = ({ sendMessage, replyMessage, setReplyMessage }) => {
       <div className="flex gap-2">
         <input
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => handleTyping(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Type a message..."
           className="flex-1 px-4 py-2 border rounded-full outline-none"

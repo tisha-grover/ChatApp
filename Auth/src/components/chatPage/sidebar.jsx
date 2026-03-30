@@ -32,7 +32,6 @@ const Sidebar = () => {
     return () => socket.off("onlineUsers");
   }, [socket]);
 
-
   useEffect(() => {
     if (!socket) return;
 
@@ -68,12 +67,12 @@ const Sidebar = () => {
   useEffect(() => {
     if (!socket) return;
 
-    socket.on("typing", ({ groupId }) => setTypingGroup(groupId));
-    socket.on("stopTyping", () => setTypingGroup(null));
+    socket.on("groupTyping", ({ groupId }) => setTypingGroup(groupId));
+    socket.on("groupStopTyping", () => setTypingGroup(null));
 
     return () => {
-      socket.off("typing");
-      socket.off("stopTyping");
+      socket.off("groupTyping");
+      socket.off("groupStopTyping");
     };
   }, [socket]);
 
